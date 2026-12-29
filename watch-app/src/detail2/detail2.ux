@@ -1,0 +1,497 @@
+<template>
+  <div class="page">
+    <div class="glow"></div>
+    <div class="hdr">
+      <text class="hback" onclick="goBack">‹</text>
+      <text class="htitle">{{shortTitle}}</text>
+      <text class="hmark {{markCls}}" onclick="toggleMark">{{markText}}</text>
+    </div>
+
+    <div class="tabs">
+      <div class="tabrow">
+        <text class="tab {{cOrig}}" onclick="setTab('orig')">原文</text>
+        <text class="tab {{cTrans}}" onclick="setTab('trans')">译文</text>
+        <text class="tab {{cNote}}" onclick="setTab('note')">注释</text>
+        <text class="tab {{cAppr}}" onclick="setTab('appr')">赏析</text>
+        <text class="tab {{cSent}}" onclick="setTab('sent')">句析</text>
+      </div>
+    </div>
+    <scroll id="dscroll" class="scroll" scroll-y="true">
+      <div class="inner" style="height: {{contentH}}px">
+
+        <div class="head" if="{{isOrig && isFirstPage}}" style="height: {{headH}}px">
+          <text class="ptitle" for="{{tl in titleLines}}">{{tl}}</text>
+          <text class="pmeta">{{p.a}} · {{p.dy}} · {{p.g}}</text>
+          <div class="tagrow">
+            <text class="tag">{{p.bk}}</text>
+            <text class="tag tagkb" if="{{p.kb}}">课标必背</text>
+            <text class="tag tagcus" if="{{p.custom}}">手机添加</text>
+            <text class="tag" if="{{!p.kb && !p.custom}}">教材篇目</text>
+          </div>
+        </div>
+        <div class="pager" if="{{showPager}}">
+          <text class="pgbtn {{hasPrevPage ? '' : 'pg-off'}}" onclick="prevPage">‹ 上页</text>
+          <text class="pgind">{{pageText}}</text>
+          <text class="pgbtn {{hasNextPage ? '' : 'pg-off'}}" onclick="nextPage">下页 ›</text>
+        </div>
+        <text class="crumb" if="{{!isOrig && isFirstPage}}">{{crumb}}</text>
+
+        <div class="block" for="{{sec in renderSecs}}" style="height: {{sec.ht}}px">
+          <text class="sh {{shCls}}" if="{{sec.h}}">{{sec.h}}</text>
+          <div class="jqbox" if="{{sec.isSent}}">
+            <text class="jq" for="{{q in sec.qs}}">{{q}}</text>
+          </div>
+          <text class="{{slCls}}" for="{{ln in sec.ls}}">{{ln}}</text>
+        </div>
+
+        <div class="tail" if="{{isLastPage}}">
+          <div class="actrow">
+            <text class="actbtn {{actCls}}" onclick="toggleMark">{{actText}}</text>
+          </div>
+          <div class="navrow">
+            <text class="navbtn {{hasPrev ? '' : 'nav-off'}}" onclick="goPrev">‹ 上一篇</text>
+            <text class="navbtn {{hasNext ? '' : 'nav-off'}}" onclick="goNext">下一篇 ›</text>
+          </div>
+        </div>
+
+      </div>
+    </scroll>
+
+  </div>
+</template>
+
+<script>
+import router from '@system.router'
+import { decode } from '../common/decode.js'
+import T from '../common/packed2.js'
+import { CHUNK_PAGES, CHUNK_BOUNDS } from '../common/route.js'
+import store from '../common/store.js'
+import { wrapText } from '../common/format.js'
+import { splitSentences } from '../common/poem.js'
+
+const CHUNK = 1
+const TABS = [
+  { id: 'orig', n: '原文' },
+  { id: 'trans', n: '译文' },
+  { id: 'note', n: '注释' },
+  { id: 'appr', n: '赏析' },
+  { id: 'sent', n: '句析' }
+]
+const ORI_MAX = 13
+const TXT_MAX = 15
+const SENT_END = '。！？；'
+const CLAUSE_END = '，：'
+
+function splitBy(s, marks) {
+  const out = []
+  let cur = ''
+  for (let i = 0; i < s.length; i++) {
+    const ch = s.charAt(i)
+    cur += ch
+    if (marks.indexOf(ch) >= 0) {
+      out.push(cur)
+      cur = ''
+    }
+  }
+  if (cur.length) out.push(cur)
+  return out
+}
+
+function pushOrig(out, text) {
+  const s = String(text || '').replace(/([。！？；])[”’」』"']/g, '$1').trim()
+  if (!s) return
+  if (s.length <= ORI_MAX) {
+    out.push(s)
+    return
+  }
+  const sents = splitBy(s, SENT_END)
+  for (let i = 0; i < sents.length; i++) {
+    const sent = sents[i]
+    if (sent.length <= ORI_MAX) {
+      out.push(sent)
+      continue
+    }
+    const parts = splitBy(sent, CLAUSE_END)
+    let buf = ''
+    for (let j = 0; j < parts.length; j++) {
+      const part = parts[j]
+      if (buf.length + part.length <= ORI_MAX) {
+        buf += part
+      } else {
+        if (buf.length) out.push(buf)
+        if (part.length <= ORI_MAX) {
+          buf = part
+        } else {
+          const ws = wrapText(part, ORI_MAX)
+          for (let k = 0; k < ws.length - 1; k++) out.push(ws[k])
+          buf = ws[ws.length - 1] || ''
+        }
+      }
+    }
+    if (buf.length) out.push(buf)
+  }
+}
+
+function buildOrigLines(p) {
+  const out = []
+  for (let i = 0; i < p.o.length; i++) {
+    const segs = p.o[i].split('|')
+    for (let j = 0; j < segs.length; j++) pushOrig(out, segs[j])
+    if (i < p.o.length - 1) out.push(' ')
+  }
+  return out
+}
+
+export default {
+  protected: {
+    id: ''
+  },
+  private: {
+    p: {},
+    idx: 0,
+    total: 0,
+    shortTitle: '',
+    crumb: '',
+    titleLines: [],
+    origLines: [],
+    tab: 'orig',
+    isOrig: true,
+    cOrig: 'tab-on',
+    cTrans: '',
+    cNote: '',
+    cAppr: '',
+    cSent: '',
+    secs: [],
+    renderSecs: [],
+    pageIdx: 0,
+    pageTotal: 1,
+    pageText: '1/1',
+    hasPrevPage: false,
+    hasNextPage: false,
+    isFirstPage: true,
+    isLastPage: true,
+    showPager: false,
+    shCls: 'shx',
+    slCls: 'ol',
+    contentH: 900,
+    headH: 100,
+    learned: false,
+    markText: '标记',
+    markCls: '',
+    actText: '标记为已背',
+    actCls: '',
+    hasPrev: false,
+    hasNext: true
+  },
+
+  onInit() {
+    const list = this.poemList()
+    this.loadPoem(this.indexOfId(this.id || 'fuyi', list))
+    store.init(() => {
+      const l2 = this.poemList()
+      const want = this.p && this.p.id ? this.p.id : (this.id || 'fuyi')
+      const i2 = this.indexOfId(want, l2)
+      if (i2 !== this.idx || l2.length !== this.total) this.loadPoem(i2)
+      this.learned = store.isLearned(this.p.id)
+      this.updateMark()
+    })
+  },
+
+  onShow() {
+    if (store.ready && this.p && this.p.id) {
+      const list = this.poemList()
+      const want = this.p.id
+      const i2 = this.indexOfId(want, list)
+      if (list.length !== this.total || i2 !== this.idx) this.loadPoem(i2)
+      this.learned = store.isLearned(this.p.id)
+      this.updateMark()
+    }
+  },
+
+  poemList() {
+    const base = decode(T)
+    return CHUNK === 0 ? base.concat(store.custom) : base
+  },
+
+  indexOfId(id, list) {
+    for (let i = 0; i < list.length; i++) {
+      if (list[i].id === id) return i
+    }
+    return 0
+  },
+
+  loadPoem(idx) {
+    const list = this.poemList()
+    // 跨卷翻篇：换到相邻详情分卷页，避免单页 bundle 过大
+    if (idx < 0) {
+      if (CHUNK > 0) {
+        router.replace({ uri: '/' + CHUNK_PAGES[CHUNK - 1], params: { id: CHUNK_BOUNDS[CHUNK - 1].last } })
+        return
+      }
+      idx = 0
+    }
+    if (idx >= list.length) {
+      if (CHUNK < CHUNK_PAGES.length - 1) {
+        router.replace({ uri: '/' + CHUNK_PAGES[CHUNK + 1], params: { id: CHUNK_BOUNDS[CHUNK + 1].first } })
+        return
+      }
+      idx = Math.max(0, list.length - 1)
+    }
+    this.idx = idx
+    this.total = list.length
+    const p = list[idx] || decode(T)[0]
+    this.p = p
+    this.shortTitle = p.st || p.t
+    this.crumb = (p.st || p.t) + ' · ' + p.a
+    this.origLines = buildOrigLines(p)
+    this.titleLines = wrapText(p.t, 10)
+    this.learned = store.isLearned(p.id)
+    this.hasPrev = idx > 0 || CHUNK > 0
+    this.hasNext = idx < list.length - 1 || CHUNK < CHUNK_PAGES.length - 1
+    this.updateMark()
+    this.applyTab(this.tab || 'orig')
+  },
+
+  updateMark() {
+    const on = this.learned
+    this.markText = on ? '已背' : '标记'
+    this.markCls = on ? 'hmark-on' : ''
+    this.actText = on ? '✓ 已背过' : '标记为已背'
+    this.actCls = on ? 'act-on' : ''
+  },
+
+  applyTab(tab) {
+    this.tab = tab
+    this.isOrig = tab === 'orig'
+    this.cOrig = tab === 'orig' ? 'tab-on' : ''
+    this.cTrans = tab === 'trans' ? 'tab-on' : ''
+    this.cNote = tab === 'note' ? 'tab-on' : ''
+    this.cAppr = tab === 'appr' ? 'tab-on' : ''
+    this.cSent = tab === 'sent' ? 'tab-on' : ''
+
+    const p = this.p
+    const isProse = String(p.g || '').indexOf('文言文') >= 0
+    let secs = []
+    let lineH = 36
+    let shCls = 'shx'
+    let slCls = 'tl'
+    let bodyH = 0
+
+    if (tab === 'orig') {
+      shCls = 'shh'
+      slCls = isProse ? 'ol olp' : 'ol'
+      lineH = 44
+      secs = [{ h: '', ls: this.origLines, ht: 32 + this.origLines.length * lineH }]
+    } else if (tab === 'trans') {
+      shCls = 'shh'
+      slCls = 'tl'
+      lineH = 36
+      for (let i = 0; i < p.r.length; i++) {
+        const ls = wrapText(p.r[i], TXT_MAX)
+        secs.push({ h: '', ls: ls, ht: 32 + ls.length * lineH })
+      }
+    } else if (tab === 'note') {
+      shCls = 'shx'
+      slCls = 'nl'
+      lineH = 36
+      for (let i = 0; i < p.n.length; i++) {
+        const ls = wrapText(p.n[i][1], TXT_MAX)
+        secs.push({ h: p.n[i][0], ls: ls, ht: 32 + 40 + ls.length * lineH })
+      }
+    } else if (tab === 'appr') {
+      shCls = 'shx'
+      slCls = 'sl'
+      lineH = 36
+      for (let i = 0; i < p.s.length; i++) {
+        const ls = wrapText(p.s[i][1], TXT_MAX)
+        secs.push({ h: p.s[i][0], ls: ls, ht: 32 + 40 + ls.length * lineH })
+      }
+    } else {
+      shCls = 'shx'
+      slCls = 'tl'
+      lineH = 36
+      const sents = splitSentences(p.o)
+      const js = p.j || []
+      if (!sents.length || !js.length) {
+        const ls = wrapText('本篇暂无逐句分析。可在手机 App 里补充逐句分析后重新发送到手表。', TXT_MAX)
+        secs.push({ h: '', ls: ls, ht: 32 + ls.length * lineH })
+      } else {
+        for (let i = 0; i < sents.length; i++) {
+          const qs = wrapText(sents[i], TXT_MAX)
+          const ls = wrapText('析：' + (js[i] || '本句暂无分析。'), TXT_MAX)
+          secs.push({ h: '第 ' + (i + 1) + ' 句', qs: qs, ls: ls, isSent: true, ht: 32 + 40 + qs.length * 36 + 12 + ls.length * lineH })
+        }
+      }
+    }
+
+    for (let i = 0; i < secs.length; i++) {
+      if (!secs[i].qs) secs[i].qs = []
+      secs[i].isSent = !!secs[i].isSent
+    }
+
+    if (tab === 'orig') this.headH = this.titleLines.length * 46 + 30 + 8 + 38
+    else this.headH = 0
+    this._pages = this.buildPages(secs, tab, lineH)
+    this.pageIdx = 0
+    this.shCls = shCls
+    this.slCls = slCls
+    this.showPage()
+
+    setTimeout(() => {
+      try { this.$element('dscroll').scrollTo({ top: 0 }) } catch (e) {}
+    }, 30)
+  },
+
+  buildPages(secs, tab, lineH) {
+    const BUDGET = 330
+    const pages = []
+    let cur = []
+    let curH = 0
+    const push = (b) => {
+      if (cur.length && curH + b.ht > BUDGET) { pages.push(cur); cur = []; curH = 0 }
+      cur.push(b); curH += b.ht
+    }
+    for (let i = 0; i < secs.length; i++) {
+      const sec = secs[i]
+      if (sec.ht <= BUDGET) { push(sec); continue }
+      const qs = sec.qs || []
+      const ls = sec.ls || []
+      let pos = 0
+      let first = true
+      while (pos < ls.length || first) {
+        const hasQ = first && qs.length > 0
+        const base = 32 + (first && sec.h ? 40 : 0) + (hasQ ? qs.length * 36 + 12 : 0)
+        const maxLines = Math.max(2, Math.floor((BUDGET - base) / lineH))
+        const chunk = ls.slice(pos, pos + maxLines)
+        const blk = { h: first ? sec.h : '', ls: chunk, qs: hasQ ? qs : [], isSent: !!sec.isSent, ht: base + chunk.length * lineH }
+        push(blk)
+        pos += chunk.length
+        first = false
+        if (!chunk.length && !hasQ) break
+      }
+    }
+    if (cur.length) pages.push(cur)
+    if (!pages.length) pages.push([])
+    return pages
+  },
+
+  showPage() {
+    const pages = this._pages && this._pages.length ? this._pages : [[]]
+    let pi = this.pageIdx
+    if (pi < 0) pi = 0
+    if (pi >= pages.length) pi = pages.length - 1
+    this.pageIdx = pi
+    const cur = pages[pi]
+    this.renderSecs = cur
+    this.pageTotal = pages.length
+    this.pageText = (pi + 1) + ' / ' + pages.length
+    this.hasPrevPage = pi > 0
+    this.hasNextPage = pi < pages.length - 1
+    this.isFirstPage = pi === 0
+    this.isLastPage = pi === pages.length - 1
+    this.showPager = pages.length > 1
+    let bodyH = 0
+    for (let i = 0; i < cur.length; i++) bodyH += 10 + cur[i].ht
+    const topH = this.tab === 'orig' ? (this.isFirstPage ? this.headH + 8 : 0) : (this.isFirstPage ? 50 : 0)
+    const pagerH = this.showPager ? 64 : 0
+    const tailH = this.isLastPage ? 170 : 24
+    this.contentH = 8 + topH + pagerH + bodyH + tailH
+  },
+
+  prevPage() {
+    if (!this.hasPrevPage) return
+    this.pageIdx -= 1
+    this.showPage()
+    setTimeout(() => { try { this.$element('dscroll').scrollTo({ top: 0 }) } catch (e) {} }, 30)
+  },
+
+  nextPage() {
+    if (!this.hasNextPage) return
+    this.pageIdx += 1
+    this.showPage()
+    setTimeout(() => { try { this.$element('dscroll').scrollTo({ top: 0 }) } catch (e) {} }, 30)
+  },
+
+  setTab(id) {
+    if (id === this.tab) {
+      try { this.$element('dscroll').scrollTo({ top: 0 }) } catch (e) {}
+      return
+    }
+    this.applyTab(id)
+  },
+
+  toggleMark() {
+    this.learned = store.toggleLearned(this.p.id)
+    this.updateMark()
+  },
+
+  goPrev() {
+    if (!this.hasPrev) return
+    this.loadPoem(this.idx - 1)
+  },
+
+  goNext() {
+    if (!this.hasNext) return
+    this.loadPoem(this.idx + 1)
+  },
+
+  goBack() {
+    router.back()
+  },
+}
+</script>
+
+<style>
+.page { width: 432px; height: 514px; background-color: #0b1110; flex-direction: column; align-items: center; overflow: hidden; }
+.glow { position: absolute; left: 232px; top: -130px; width: 300px; height: 300px; border-radius: 150px; background-color: #14261f; opacity: 0.5; }
+
+.hdr { width: 400px; height: 64px; margin-top: 18px; flex-direction: row; align-items: center; justify-content: space-between; }
+.hback { width: 56px; height: 56px; margin-left: 40px; line-height: 54px; text-align: center; color: #e9d9b4; font-size: 38px; background-color: #15241f; border-radius: 28px; }
+.htitle { width: 180px; height: 56px; line-height: 56px; text-align: center; color: #f3e5c2; font-size: 24px; font-weight: bold; }
+.hmark { width: 96px; height: 52px; line-height: 52px; text-align: center; color: #b9c9c0; font-size: 19px; background-color: #182822; border-radius: 26px; }
+.hmark-on { background-color: #d9b36c; color: #17201b; font-weight: bold; }
+
+.scroll { width: 432px; height: 354px; }
+.inner { width: 432px; flex-direction: column; align-items: center; }
+
+.head { width: 400px; flex-direction: column; align-items: center; justify-content: center; }
+.ptitle { width: 400px; height: 46px; line-height: 46px; text-align: center; color: #f3e5c2; font-size: 30px; font-weight: bold; }
+.pmeta { width: 400px; height: 30px; line-height: 30px; text-align: center; color: #a4b8ae; font-size: 17px; }
+.tagrow { width: 400px; height: 38px; margin-top: 8px; flex-direction: row; align-items: center; justify-content: center; }
+.tag { height: 34px; line-height: 34px; padding: 0px 12px; margin: 0px 4px; border-radius: 17px; background-color: #1c312a; color: #d9b36c; font-size: 16px; }
+.tagkb { background-color: #2f3420; color: #f0cf8e; }
+.tagcus { background-color: #1e3240; color: #9ed2e6; }
+
+.crumb { width: 400px; height: 42px; line-height: 42px; text-align: center; color: #d9b36c; font-size: 20px; font-weight: bold; }
+
+.block { width: 400px; margin-top: 10px; padding: 16px 16px; border-radius: 24px; background-color: #121d1b; flex-direction: column; align-items: center; }
+
+.sh { width: 368px; height: 40px; line-height: 40px; text-align: left; font-size: 24px; font-weight: bold; color: #d9b36c; }
+.shh { height: 0px; }
+.ol { width: 368px; height: 44px; line-height: 44px; text-align: center; font-size: 28px; color: #f3e5c2; }
+.olp { text-align: left; }
+.tl { width: 368px; height: 36px; line-height: 36px; text-align: left; font-size: 24px; color: #d6e0d8; }
+.nl { width: 368px; height: 36px; line-height: 36px; text-align: left; font-size: 24px; color: #c4d2c8; }
+.sl { width: 368px; height: 36px; line-height: 36px; text-align: left; font-size: 24px; color: #d6e0d8; }
+.jqbox { width: 368px; flex-direction: column; align-items: flex-start; margin-bottom: 12px; }
+.jq { width: 368px; height: 36px; line-height: 36px; text-align: left; font-size: 24px; color: #f3e5c2; font-weight: bold; }
+
+.actrow { width: 400px; height: 60px; margin-top: 14px; flex-direction: row; align-items: center; justify-content: center; }
+.actbtn { width: 400px; height: 60px; line-height: 60px; text-align: center; font-size: 22px; font-weight: bold; color: #d9b36c; background-color: #1a2d26; border-radius: 30px; }
+.act-on { background-color: #d9b36c; color: #17201b; }
+
+.navrow { width: 400px; height: 58px; margin-top: 10px; flex-direction: row; align-items: center; justify-content: space-between; }
+.navbtn { width: 193px; height: 58px; line-height: 58px; text-align: center; font-size: 20px; color: #c9d6cd; background-color: #14221e; border-radius: 29px; }
+.nav-off { color: #56685f; }
+
+.tabs { width: 400px; height: 58px; margin-top: 4px; margin-bottom: 6px; flex-direction: column; align-items: center; }
+.tabrow { width: 400px; height: 58px; flex-direction: row; align-items: center; justify-content: space-between; }
+.tab { width: 76px; height: 56px; line-height: 56px; text-align: center; font-size: 20px; color: #c5d3ca; background-color: #15231f; border-radius: 28px; }
+.tab-on { background-color: #d9b36c; color: #17201b; font-weight: bold; }
+
+.pager { width: 400px; height: 56px; margin-top: 4px; margin-bottom: 4px; flex-direction: row; align-items: center; justify-content: space-between; }
+.pgbtn { width: 150px; height: 52px; line-height: 52px; text-align: center; font-size: 20px; color: #e6cf9f; background-color: #182a24; border-radius: 26px; }
+.pgind { width: 80px; height: 52px; line-height: 52px; text-align: center; font-size: 19px; color: #8ea49a; }
+.pg-off { color: #56685f; }
+.tail { width: 400px; flex-direction: column; align-items: center; }
+</style>

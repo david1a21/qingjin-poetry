@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b1110">
+<title>青衿诗卷 · 手机联动</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+  <header class="top">
+    <div class="brand">
+      <div class="seal">诗</div>
+      <div class="brand-text">
+        <h1>青衿诗卷</h1>
+        <p>手表联动 · 自定义诗文</p>
+      </div>
+    </div>
+    <button class="ghost small" id="btnTopHelp" type="button">格式说明</button>
+  </header>
+
+  <main id="main">
+    <section class="status-card" id="statusCard">
+      <div class="status-left">
+        <span class="dot wait" id="watchDot"></span>
+        <div class="status-text">
+          <div class="status-title" id="watchTitle">正在连接手表…</div>
+          <div class="status-sub" id="watchSub">请确保小米运动健康已连接手表</div>
+        </div>
+      </div>
+      <button class="mini-btn" id="btnConnect" type="button">连接手表</button>
+    </section>
+
+    <section class="hero-card">
+      <div class="hero-head">
+        <div>
+          <div class="kicker">我的诗卷</div>
+          <div class="hero-title">把想读的诗，放进手表</div>
+        </div>
+        <div class="hero-mark">青衿</div>
+      </div>
+      <div class="stats">
+        <div class="stat"><b id="statLocal">0</b><span>篇本地</span></div>
+        <div class="stat"><b id="statWatch">–</b><span>篇在手表</span></div>
+        <div class="stat"><b id="statSent">0</b><span>已同步</span></div>
+      </div>
+      <div class="hero-actions">
+        <button class="primary" id="btnNew" type="button">＋ 新建诗文</button>
+        <button class="secondary" id="btnImport" type="button">导入文件</button>
+      </div>
+    </section>
+
+    <nav class="tabs" id="tabs">
+      <button class="tab on" data-tab="library" type="button">我的篇目</button>
+      <button class="tab" data-tab="import" type="button">导入文件</button>
+      <button class="tab" data-tab="help" type="button">格式说明</button>
+    </nav>
+
+    <section class="pane" id="pane-library">
+      <div class="list" id="libraryList"></div>
+      <div class="empty" id="libraryEmpty">
+        <div class="empty-icon">卷</div>
+        <div class="empty-title">诗卷还是空的</div>
+        <div class="empty-desc">新建一首，或导入 <b>.json / .txt / .qj</b> 文件，<br>再一键下发到 Redmi Watch 5。</div>
+        <div class="empty-actions">
+          <button class="primary" id="btnEmptyNew" type="button">新建第一首</button>
+          <button class="secondary" id="btnSample" type="button">填入示例</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="pane hidden" id="pane-import">
+      <div class="card upload-card" id="dropZone">
+        <div class="upload-icon">⇧</div>
+        <div class="card-title">选择诗文文件</div>
+        <div class="card-desc">支持 <b>.json</b>、<b>.txt</b>、<b>.qj</b> 三种格式<br>单个文件不超过 320KB，自动识别 UTF-8 / GB18030</div>
+        <button class="primary" id="btnPickFile" type="button">选择文件</button>
+        <input type="file" id="webFileInput" accept=".json,.txt,.qj,application/json,text/plain" hidden>
+      </div>
+      <div class="card soft">
+        <div class="card-title row-title">格式一：纯文本 <span class="pill">推荐</span></div>
+        <div class="card-desc">用「标题：」「原文：」「逐句：」等栏目标题分段，适合手写或从备忘录粘贴。</div>
+        <button class="link-btn" id="btnShowTxtSample" type="button">查看文本示例 ›</button>
+      </div>
+      <div class="card soft">
+        <div class="card-title row-title">格式二：JSON <span class="pill pill-blue">可批量</span></div>
+        <div class="card-desc">一个对象或对象数组，字段与手表数据结构一致；导出备份也使用此格式。</div>
+        <button class="link-btn" id="btnShowJsonSample" type="button">查看 JSON 示例 ›</button>
+      </div>
+      <div class="card soft">
+        <div class="card-title row-title">手表里已有 <span id="watchCountInline">–</span> 篇自定义</div>
+        <div class="card-desc">同一篇再次发送会覆盖更新，不影响内置 44 篇和已背记录。</div>
+        <div class="inline-actions">
+          <button class="secondary small" id="btnRefreshList" type="button">刷新手表列表</button>
+          <button class="secondary small" id="btnExportAll" type="button">导出本地备份</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="pane hidden" id="pane-help">
+      <div class="card">
+        <div class="card-title">纯文本格式（.txt / .qj）</div>
+        <div class="card-desc">每行一个栏目，栏目名后加中文冒号；原文、译文、赏析可以多行分段；逐句分析每行一条，按原文 <b>。！？；</b> 切分顺序一一对应。</div>
+        <pre class="code-block" id="helpTxtSample"></pre>
+        <button class="secondary small copy-btn" data-copy="#helpTxtSample" type="button">复制文本示例</button>
+      </div>
+      <div class="card">
+        <div class="card-title">JSON 格式（.json / .qj）</div>
+        <div class="card-desc">字段：<b>t</b> 标题、<b>a</b> 作者、<b>dy</b> 朝代、<b>g</b> 体裁、<b>o</b> 原文（字符串数组）、<b>r</b> 译文、<b>n</b> 注释（[词, 解释]）、<b>s</b> 赏析（[小标题, 内容]）、<b>j</b> 逐句分析（字符串数组）。也支持中文键名。</div>
+        <pre class="code-block" id="helpJsonSample"></pre>
+        <button class="secondary small copy-btn" data-copy="#helpJsonSample" type="button">复制 JSON 示例</button>
+      </div>
+      <div class="card soft">
+        <div class="card-title">逐句分析怎么写？</div>
+        <div class="card-desc">手表把原文按 <b>。！？；</b> 自动切句，分析数组第 1 条对应第 1 句，第 2 条对应第 2 句……新建/编辑页会实时显示「原文 N 句 · 分析 M 条」，方便核对。没有写逐句分析也能发送，手表端「句析」会提示暂无。</div>
+      </div>
+    </section>
+  </main>
+
+  <!-- 编辑弹层 -->
+  <div class="sheet-mask hidden" id="editorMask">
+    <div class="sheet" id="editorSheet">
+      <div class="sheet-head">
+        <button class="ghost" id="btnEditorClose" type="button">取消</button>
+        <div class="sheet-title" id="editorTitle">新建诗文</div>
+        <button class="save-link" id="btnEditorSave" type="button">存本地</button>
+      </div>
+      <div class="sheet-body" id="editorBody">
+        <div class="field-grid">
+          <label class="field span2"><span>标题 <i>*</i></span><input id="fTitle" type="text" maxlength="30" placeholder="例：登鹳雀楼"></label>
+          <label class="field"><span>作者</span><input id="fAuthor" type="text" maxlength="20" placeholder="王之涣"></label>
+          <label class="field"><span>朝代</span><input id="fDynasty" type="text" maxlength="10" placeholder="唐代"></label>
+          <label class="field span2"><span>体裁</span><input id="fGenre" type="text" maxlength="14" placeholder="五言绝句"></label>
+        </div>
+
+        <label class="field">
+          <span>原文 <i>*</i> <em id="origStat">0 句</em></span>
+          <textarea id="fOrig" rows="5" placeholder="一行一段，也可以整首粘贴：&#10;白日依山尽，黄河入海流。&#10;欲穷千里目，更上一层楼。"></textarea>
+        </label>
+
+        <label class="field">
+          <span>逐句分析 <em id="sentStat">0 条</em></span>
+          <textarea id="fSent" rows="5" placeholder="每行写一句分析，顺序与原文句子一一对应&#10;首句写诗人登楼所见，景象壮阔。&#10;……"></textarea>
+          <div class="hint" id="sentHint">原文按「。！？；」切分，逐句分析按顺序对应。</div>
+        </label>
+
+        <label class="field">
+          <span>译文 <em>选填</em></span>
+          <textarea id="fTrans" rows="4" placeholder="一行一段"></textarea>
+        </label>
+
+        <label class="field">
+          <span>注释 <em>每行一条：词语：解释</em></span>
+          <textarea id="fNotes" rows="4" placeholder="白日：太阳。&#10;依：依傍。"></textarea>
+        </label>
+
+        <label class="field">
+          <span>赏析 <em>每行一段，可写「角度：内容」</em></span>
+          <textarea id="fAppr" rows="4" placeholder="主旨：诗人借登楼所见，表达积极进取的精神。"></textarea>
+        </label>
+      </div>
+      <div class="sheet-foot">
+        <button class="secondary danger hidden" id="btnEditorDelete" type="button">删除</button>
+        <button class="secondary" id="btnEditorPreview" type="button">预览</button>
+        <button class="primary grow" id="btnEditorSend" type="button">保存并发送到手表</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 预览弹层 -->
+  <div class="sheet-mask hidden" id="previewMask">
+    <div class="sheet preview-sheet">
+      <div class="sheet-head">
+        <button class="ghost" id="btnPreviewClose" type="button">关闭</button>
+        <div class="sheet-title">手表预览</div>
+        <span style="width:44px"></span>
+      </div>
+      <div class="sheet-body" id="previewBody"></div>
+    </div>
+  </div>
+
+  <div class="toast hidden" id="toast"></div>
+</div>
+<script src="app.js"></script>
+</body>
+</html>

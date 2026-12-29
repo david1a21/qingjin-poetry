@@ -1,0 +1,397 @@
+<template>
+  <div class="page" style="background-color: {{bg}}">
+    <div class="glow"></div>
+    <div class="hdr">
+      <div class="brandwrap">
+        <text class="brand">青衿诗卷</text>
+        <text class="brandsub">{{subText}}</text>
+      </div>
+      <text class="pill" onclick="openLearned">{{learnedText}}</text>
+    </div>
+    <div class="prog">
+      <div class="progfill" style="width: {{progW}}px"></div>
+    </div>
+
+    <scroll id="hscroll" class="scroll" scroll-y="true">
+      <div class="inner" style="height: {{innerH}}px">
+
+        <div class="hero" onclick="openToday">
+          <div class="hrow">
+            <text class="hlab">今日一读</text>
+            <text class="hdate">{{dateText}}</text>
+          </div>
+          <text class="htitle">{{heroTitle}}</text>
+          <text class="hmeta">{{heroMeta}}</text>
+          <text class="hex" for="{{ex in heroEx}}">{{ex}}</text>
+          <div class="hrow2">
+            <text class="hmore">轻触展卷</text>
+            <text class="harrow">›</text>
+          </div>
+        </div>
+
+        <div class="filterbtn" onclick="toggleSheet">
+          <text class="ftxt">分类 · {{filterName}}</text>
+          <text class="farrow">更改 ›</text>
+        </div>
+        <text class="notice" if="{{notice}}">{{notice}}</text>
+
+        <div class="sechead">
+          <text class="secname">{{secName}}</text>
+          <text class="seccount">{{secCount}}</text>
+        </div>
+
+        <div class="poem" for="{{it in list}}" onclick="openPoem(it.id)">
+          <div class="seal">
+            <text class="sealtx">{{it.seal}}</text>
+          </div>
+          <div class="pinfo">
+            <text class="pt">{{it.disp}}</text>
+            <text class="pm">{{it.meta}}</text>
+          </div>
+          <text class="pmark" if="{{it.learned}}">已背</text>
+          <text class="parrow" if="{{!it.learned}}">›</text>
+        </div>
+
+        <div class="pager" if="{{showPager}}">
+          <text class="pgbtn {{hasPrevPage ? '' : 'pg-off'}}" onclick="prevPage">‹ 上页</text>
+          <text class="pgind">{{pageText}}</text>
+          <text class="pgbtn {{hasNextPage ? '' : 'pg-off'}}" onclick="nextPage">下页 ›</text>
+        </div>
+        <text class="empty" if="{{empty}}">{{emptyText}}</text>
+      </div>
+    </scroll>
+
+    <div class="mask" if="{{sheetOpen}}">
+      <div class="sheet">
+        <div class="sheethead">
+          <text class="sheettitle">选择分类</text>
+          <text class="sheetclose" onclick="closeSheet">完成</text>
+        </div>
+        <div class="srow" for="{{r in sheetRows}}">
+          <text class="sbtn {{r.a.on}}" onclick="setFilter(r.a.id)">{{r.a.n}}</text>
+          <text class="sbtn {{r.b.on}}" if="{{r.b}}" onclick="setFilter(r.b.id)">{{r.b.n}}</text>
+        </div>
+      </div>
+    </div>
+  </div>
+</template>
+
+<script>
+import router from '@system.router'
+import META_BASE from '../common/meta.js'
+import META_WEN from '../common/meta-wen.js'
+import store from '../common/store.js'
+import { initSync } from '../common/sync.js'
+import { CHUNK_PAGES, CHUNK_BY_ID } from '../common/route.js'
+
+const META = META_BASE.concat(META_WEN || [])
+const FILTERS = [
+  { id: 'all', n: '全部' },
+  { id: 'wen', n: '文言文' },
+  { id: 'shi', n: '古诗词' },
+  { id: '必修上', n: '必修上' },
+  { id: '必修下', n: '必修下' },
+  { id: '选必上', n: '选必上' },
+  { id: '选必中', n: '选必中' },
+  { id: '选必下', n: '选必下' },
+  { id: '课标补充', n: '课标补充' },
+  { id: 'learned', n: '已背' },
+  { id: 'custom', n: '我的' }
+]
+const WEEK = '日一二三四五六'
+const TOTAL = META.length
+
+function filterLabel(f) {
+  if (f === 'wen') return '文言文'
+  if (f === 'shi') return '古诗词'
+  for (let i = 0; i < FILTERS.length; i++) if (FILTERS[i].id === f) return FILTERS[i].n
+  return '全部'
+}
+
+export default {
+  private: {
+    learnedText: '已背 0/0',
+    progW: 0,
+    dateText: '',
+    heroTitle: '',
+    heroMeta: '',
+    heroEx: [],
+    heroId: '',
+    allChips: [],
+    sheetRows: [],
+    sheetOpen: false,
+    filterName: '全部',
+    filter: 'all',
+    list: [],
+    allMeta: [],
+    page: 0,
+    pageTotal: 1,
+    pageText: '1 / 1',
+    hasPrevPage: false,
+    hasNextPage: false,
+    showPager: false,
+    empty: false,
+    emptyText: '还没有已背的篇目',
+    secName: '全部篇目',
+    secCount: '共 0 篇',
+    innerH: 900,
+    subText: '高中古诗文',
+    notice: '',
+    bg: '#0b1110',
+    connOn: false
+  },
+
+  onInit() {
+    this.filter = 'all'
+    this._noticeTimer = null
+    store.init(() => { setTimeout(() => { this.refresh() }, 30) })
+    initSync({
+      onState: (st) => {
+        this.connOn = !!(st && st.connected)
+        this.refresh()
+      },
+      onCustom: (res) => {
+        if (res && res.action === 'import') {
+          this.filter = 'custom'
+          this.showNotice('已收《' + res.title + '》')
+        } else if (res && res.action === 'delete') {
+          if (this.filter === 'custom') this.filter = 'all'
+          this.showNotice('已移除《' + res.title + '》')
+        }
+        this.buildChips()
+        this.refresh()
+      }
+    })
+  },
+
+  onShow() {
+    if (store.ready) this.refresh()
+    // 从详情返回时主动滚动 1px 再复位，强制快应用重绘首页（避免返回后首帧黑屏）
+    const kick = () => {
+      try {
+        const el = this.$element('hscroll')
+        if (!el) return
+        el.scrollTo({ top: 1 })
+        setTimeout(() => { try { el.scrollTo({ top: 0 }) } catch (e) {} }, 40)
+      } catch (e) {}
+    }
+    setTimeout(kick, 80)
+    setTimeout(() => {
+      // 切换一次极接近的底色，强制整页重新提交绘制
+      this.bg = this.bg === '#0b1110' ? '#0b0f0e' : '#0b1110'
+      kick()
+    }, 120)
+    setTimeout(() => { this.bg = '#0b1110' }, 300)
+  },
+
+  showNotice(text) {
+    this.notice = text
+    if (this._noticeTimer) clearTimeout(this._noticeTimer)
+    this._noticeTimer = setTimeout(() => {
+      this.notice = ''
+      this.applyFilter()
+    }, 2800)
+  },
+
+  refresh() {
+    const now = new Date()
+    const y = now.getFullYear()
+    const dayOfYear = Math.floor((new Date(y, now.getMonth(), now.getDate()) - new Date(y, 0, 0)) / 86400000)
+    const today = META[((dayOfYear % TOTAL) + TOTAL) % TOTAL]
+    this.heroId = today.id
+    this.heroTitle = today.t
+    this.heroMeta = (today.wen ? '文言文 · ' : '') + today.a + ' · ' + today.dy + ' · ' + today.g
+    this.heroEx = today.ex
+    this.dateText = (now.getMonth() + 1) + '月' + now.getDate() + '日 · 周' + WEEK.charAt(now.getDay())
+
+    this.allMeta = META.concat(store.customMeta())
+    const cN = store.custom.length
+    const totalAll = TOTAL + cN
+    if (this.filter === 'custom' && cN === 0) this.filter = 'all'
+    const cnt = store.countLearned()
+    this.learnedText = '已背 ' + cnt + '/' + totalAll
+    this.progW = totalAll ? Math.round(380 * cnt / totalAll) : 0
+    this.subText = '高中古诗文 · ' + (cN ? TOTAL + '+' + cN + ' 篇' : TOTAL + ' 篇') + (this.connOn ? ' · 已联机' : '')
+
+    this.buildChips()
+    this.applyFilter()
+  },
+
+  buildChips() {
+    const all = []
+    for (let i = 0; i < FILTERS.length; i++) {
+      let n = FILTERS[i].n
+      if (FILTERS[i].id === 'custom' && store.custom.length) n = '我的 ' + store.custom.length
+      all.push({ id: FILTERS[i].id, n: n, on: FILTERS[i].id === this.filter ? 'sbtn-on' : '' })
+    }
+    this.allChips = all
+    const rows = []
+    for (let i = 0; i < all.length; i += 2) {
+      rows.push({ a: all[i], b: all[i + 1] || null })
+    }
+    this.sheetRows = rows
+    this.filterName = filterLabel(this.filter)
+  },
+
+  applyFilter() {
+    const f = this.filter
+    const allList = []
+    const src = this.allMeta || META
+    for (let i = 0; i < src.length; i++) {
+      const p = src[i]
+      const isWen = !p.custom && String(p.g || '').indexOf('文言文') >= 0
+      let ok = false
+      if (f === 'all') ok = true
+      else if (f === 'custom') ok = !!p.custom
+      else if (f === 'learned') ok = store.isLearned(p.id)
+      else if (f === 'wen') ok = isWen
+      else if (f === 'shi') ok = !p.custom && !isWen
+      else ok = !p.custom && p.bk === f
+      if (ok) {
+        const disp = p.t.length > 10 ? p.t.slice(0, 9) + '…' : p.t
+        allList.push({
+          id: p.id,
+          t: p.t,
+          disp: disp,
+          seal: p.seal,
+          meta: (isWen ? '文言文 · ' : '') + p.a + ' · ' + (p.custom ? '手机添加' : p.dy),
+          learned: store.isLearned(p.id)
+        })
+      }
+    }
+    this._fullList = allList
+    this.page = 0
+    this.empty = allList.length === 0
+    this.emptyText = f === 'learned' ? '还没有已背的篇目，去读一篇吧'
+      : (f === 'custom' ? '还没有自定义篇目，请在手机 App 中添加并同步' : '这个分类暂时没有篇目')
+    this.secName = f === 'all' ? '全部篇目' : (f === 'wen' ? '文言文' : (f === 'shi' ? '古诗词' : (f === 'learned' ? '已背篇目' : (f === 'custom' ? '我的篇目' : f))))
+    this.secCount = '共 ' + allList.length + ' 篇'
+    this.renderPage()
+  },
+
+  renderPage() {
+    const allList = this._fullList || []
+    const PS = 12
+    const totalPages = Math.max(1, Math.ceil(allList.length / PS))
+    let pg = this.page
+    if (pg < 0) pg = 0
+    if (pg >= totalPages) pg = totalPages - 1
+    this.page = pg
+    this.pageTotal = totalPages
+    this.list = allList.slice(pg * PS, pg * PS + PS)
+    this.pageText = (pg + 1) + ' / ' + totalPages
+    this.hasPrevPage = pg > 0
+    this.hasNextPage = pg < totalPages - 1
+    this.showPager = totalPages > 1
+    this.innerH = 330 + this.list.length * 114 + (this.showPager ? 76 : 0) + (this.empty ? 100 : 0) + (this.notice ? 48 : 0)
+  },
+
+  prevPage() {
+    if (!this.hasPrevPage) return
+    this.page -= 1
+    this.renderPage()
+    setTimeout(() => { try { this.$element('hscroll').scrollTo({ top: 0 }) } catch (e) {} }, 30)
+  },
+
+  nextPage() {
+    if (!this.hasNextPage) return
+    this.page += 1
+    this.renderPage()
+    setTimeout(() => { try { this.$element('hscroll').scrollTo({ top: 0 }) } catch (e) {} }, 30)
+  },
+
+  setFilter(id) {
+    this.filter = id
+    this.sheetOpen = false
+    this.buildChips()
+    this.applyFilter()
+    setTimeout(() => {
+      try { this.$element('hscroll').scrollTo({ top: 0 }) } catch (e) {}
+    }, 30)
+  },
+
+  openLearned() {
+    this.setFilter('learned')
+  },
+
+  toggleSheet() {
+    this.sheetOpen = !this.sheetOpen
+  },
+
+  closeSheet() {
+    this.sheetOpen = false
+  },
+
+  openToday() {
+    this.openPoem(this.heroId)
+  },
+
+  openPoem(id) {
+    const ch = CHUNK_BY_ID[id] || 0
+    router.push({ uri: '/' + CHUNK_PAGES[ch], params: { id: id } })
+  }
+}
+</script>
+
+<style>
+.page { width: 432px; height: 514px; background-color: #0b1110; flex-direction: column; align-items: center; overflow: hidden; }
+.glow { position: absolute; left: 232px; top: -130px; width: 300px; height: 300px; border-radius: 150px; background-color: #14261f; opacity: 0.55; }
+
+.hdr { width: 400px; height: 64px; margin-top: 4px; flex-direction: row; align-items: center; justify-content: space-between; }
+.brandwrap { width: 230px; height: 60px; flex-direction: column; justify-content: center; }
+.brand { width: 230px; height: 36px; line-height: 36px; color: #f3e5c2; font-size: 30px; font-weight: bold; letter-spacing: 2px; }
+.brandsub { width: 230px; height: 20px; line-height: 20px; color: #8ea49a; font-size: 15px; }
+.pill { width: 142px; height: 48px; line-height: 48px; text-align: center; color: #d9b36c; font-size: 18px; font-weight: bold; background-color: #182a24; border-radius: 24px; }
+
+.prog { width: 396px; height: 8px; margin-top: 2px; margin-bottom: 8px; border-radius: 4px; background-color: #1a2a25; flex-direction: row; }
+.progfill { height: 8px; border-radius: 4px; background-color: #d9b36c; }
+
+.scroll { width: 432px; height: 428px; }
+.inner { width: 432px; flex-direction: column; align-items: center; }
+
+.hero { width: 400px; height: 184px; margin-top: 4px; padding: 10px 18px; border-radius: 28px; background-color: #15261f; flex-direction: column; }
+.hrow { width: 364px; height: 24px; flex-direction: row; align-items: center; justify-content: space-between; }
+.hlab { color: #d9b36c; font-size: 16px; height: 24px; line-height: 24px; font-weight: bold; letter-spacing: 2px; }
+.hdate { color: #8ea49a; font-size: 15px; height: 24px; line-height: 24px; }
+.htitle { width: 364px; height: 38px; line-height: 38px; color: #f3e5c2; font-size: 29px; font-weight: bold; margin-top: 2px; }
+.hmeta { width: 364px; height: 24px; line-height: 24px; color: #9db3a8; font-size: 15px; }
+.hex { width: 364px; height: 22px; line-height: 22px; color: #c3d3c9; font-size: 16px; }
+.hrow2 { width: 364px; height: 28px; flex-direction: row; align-items: center; justify-content: flex-end; margin-top: 0px; }
+.hmore { color: #d9b36c; font-size: 17px; height: 28px; line-height: 28px; font-weight: bold; }
+.harrow { color: #d9b36c; font-size: 22px; height: 28px; line-height: 26px; margin-left: 4px; }
+
+.filterbtn { width: 400px; height: 60px; margin-top: 10px; padding: 0px 22px; border-radius: 30px; background-color: #182a24; flex-direction: row; align-items: center; justify-content: space-between; }
+.ftxt { color: #e6cf9f; font-size: 20px; font-weight: bold; height: 60px; line-height: 60px; }
+.farrow { color: #d9b36c; font-size: 18px; height: 60px; line-height: 60px; }
+
+.notice { width: 400px; height: 40px; line-height: 40px; margin-top: 8px; text-align: center; font-size: 17px; color: #f0cf8e; background-color: #2a3320; border-radius: 20px; }
+
+.sechead { width: 400px; height: 40px; margin-top: 8px; flex-direction: row; align-items: center; justify-content: space-between; }
+.secname { color: #e6cf9f; font-size: 22px; height: 40px; line-height: 40px; font-weight: bold; }
+.seccount { color: #8ea49a; font-size: 16px; height: 40px; line-height: 40px; }
+
+.poem { width: 400px; height: 104px; margin-top: 10px; padding: 12px 16px; border-radius: 24px; background-color: #121d1b; flex-direction: row; align-items: center; }
+.seal { width: 52px; height: 52px; border-radius: 16px; background-color: #1c312a; flex-direction: row; align-items: center; justify-content: center; margin-right: 10px; }
+.sealtx { width: 52px; height: 52px; line-height: 52px; text-align: center; color: #d9b36c; font-size: 25px; font-weight: bold; }
+.pinfo { width: 238px; height: 68px; flex-direction: column; justify-content: center; }
+.pt { width: 238px; height: 40px; line-height: 40px; color: #f3e5c2; font-size: 23px; font-weight: bold; }
+.pm { width: 238px; height: 26px; line-height: 26px; color: #93a89e; font-size: 15px; }
+.pmark { width: 60px; height: 36px; line-height: 36px; text-align: center; font-size: 16px; color: #d9b36c; background-color: #253528; border-radius: 18px; font-weight: bold; }
+.parrow { width: 26px; height: 36px; line-height: 36px; text-align: right; color: #7d9389; font-size: 28px; }
+
+.empty { width: 400px; height: 100px; line-height: 100px; text-align: center; color: #8ea49a; font-size: 19px; }
+
+.mask { position: absolute; left: 0px; top: 0px; width: 432px; height: 514px; background-color: #0b1110; flex-direction: column; align-items: center; }
+.sheet { width: 432px; height: 514px; padding-top: 24px; flex-direction: column; align-items: center; }
+.sheethead { width: 400px; height: 54px; flex-direction: row; align-items: center; justify-content: space-between; }
+.sheettitle { color: #f3e5c2; font-size: 28px; font-weight: bold; height: 54px; line-height: 54px; }
+.sheetclose { width: 104px; height: 48px; line-height: 48px; text-align: center; color: #17201b; background-color: #d9b36c; border-radius: 24px; font-size: 20px; font-weight: bold; }
+.srow { width: 400px; height: 56px; margin-top: 4px; flex-direction: row; align-items: center; justify-content: flex-start; }
+.sbtn { width: 194px; height: 54px; line-height: 54px; text-align: center; color: #c5d3ca; background-color: #15231f; border-radius: 29px; font-size: 20px; margin-right: 12px; }
+.sbtn-on { background-color: #d9b36c; color: #17201b; font-weight: bold; }
+
+.pager { width: 400px; height: 56px; margin-top: 12px; flex-direction: row; align-items: center; justify-content: space-between; }
+.pgbtn { width: 150px; height: 52px; line-height: 52px; text-align: center; font-size: 20px; color: #e6cf9f; background-color: #182a24; border-radius: 26px; }
+.pgind { width: 80px; height: 52px; line-height: 52px; text-align: center; font-size: 19px; color: #8ea49a; }
+.pg-off { color: #56685f; }
+</style>

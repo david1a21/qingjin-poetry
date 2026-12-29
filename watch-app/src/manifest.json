@@ -1,0 +1,54 @@
+{
+  "package": "com.zhu.qingjin",
+  "name": "青衿诗卷",
+  "icon": "/common/icon.png",
+  "versionName": "1.2.0",
+  "versionCode": 4,
+  "minAPILevel": 1,
+  "features": [
+    {
+      "name": "system.storage"
+    },
+    {
+      "name": "system.router"
+    },
+    {
+      "name": "system.interconnect"
+    }
+  ],
+  "config": {
+    "logLevel": "log",
+    "designWidth": 432
+  },
+  "display": {
+    "backgroundColor": "#0b1110"
+  },
+  "deviceTypeList": [
+    "watch"
+  ],
+  "router": {
+    "entry": "index",
+    "pages": {
+      "index": {
+        "component": "index",
+        "path": "/"
+      },
+      "detail1": {
+        "component": "detail1",
+        "path": "/detail1"
+      },
+      "detail2": {
+        "component": "detail2",
+        "path": "/detail2"
+      },
+      "detail3": {
+        "component": "detail3",
+        "path": "/detail3"
+      },
+      "detail4": {
+        "component": "detail4",
+        "path": "/detail4"
+      }
+    }
+  }
+}

@@ -1,0 +1,24 @@
+# 构建产物与本地签名（不要提交）
+watch-app/build/
+watch-app/dist/
+watch-app/node_modules/
+watch-app/sign/
+phone-app/build/
+phone-app/dist/
+phone-app/libs/*.jar
+*.rpk
+*.apk
+*.zip
+*.keystore
+*.jks
+*.pem
+
+# 旧版展示目录（README 使用 docs/screenshots/）
+/screenshots/
+
+# 系统与编辑器
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+node_modules/
