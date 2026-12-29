@@ -64,8 +64,8 @@
 
 | 文件 | 版本 | 大小 | 安装方式 |
 | --- | --- | ---: | --- |
-| `青衿诗卷-1.2.0.rpk` | 1.2.0（versionCode 4） | 196,550 字节（≈191.9 KB） | 通过 AstroBox / 小米运动健康快应用安装器安装到 Redmi Watch 5 |
-| `青衿诗卷-手机端-1.1.0.apk` | 1.1.0（versionCode 2） | 58,050 字节（≈56.7 KB） | 安装到 Android 手机（minSdk 23 / targetSdk 34） |
+| `qingjin-poetry-watch-1.2.0.rpk` | 1.2.0（versionCode 4） | 196,550 字节（≈191.9 KB） | 通过 AstroBox / 小米运动健康快应用安装器安装到 Redmi Watch 5 |
+| `qingjin-poetry-phone-1.1.0.apk` | 1.1.0（versionCode 2） | 58,050 字节（≈56.7 KB） | 安装到 Android 手机（minSdk 23 / targetSdk 34） |
 
 - 手表端适用于 **Redmi Watch 5（432×514，Vela 快应用）**，其他分辨率设备可能需调整布局。
 - 手机端安装后，如提示“未安装小米运动健康 / 穿戴服务”，请先安装并登录 **小米运动健康**，允许后台保活。
