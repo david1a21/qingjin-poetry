@@ -1,75 +1,75 @@
 <template>
-  <div class="page" style="background-color: {{bg}}">
+  <div class="page" style="{{st.page}}background-color: {{bg}};">
     <div class="glow"></div>
-    <div class="hdr">
-      <div class="brandwrap">
-        <text class="brand">青衿诗卷</text>
-        <text class="brandsub">{{subText}}</text>
+    <div class="hdr" style="{{st.hdr}}">
+      <div class="brandwrap" style="{{st.brandwrap}}">
+        <text class="brand" style="{{st.brand}}">青衿诗卷</text>
+        <text class="brandsub" style="{{st.brandsub}}">{{subText}}</text>
       </div>
-      <text class="pill" onclick="openLearned">{{learnedText}}</text>
+      <text class="pill" style="{{st.pill}}" onclick="openLearned">{{learnedText}}</text>
     </div>
-    <div class="prog">
-      <div class="progfill" style="width: {{progW}}px"></div>
+    <div class="prog" style="{{st.prog}}">
+      <div class="progfill" style="{{st.progfill}}width: {{progW}}px;"></div>
     </div>
 
-    <scroll id="hscroll" class="scroll" scroll-y="true">
+    <scroll id="hscroll" class="scroll" style="height: {{lay.homeScrollH}}px;" scroll-y="true">
       <div class="inner" style="height: {{innerH}}px">
 
-        <div class="hero" onclick="openToday">
-          <div class="hrow">
-            <text class="hlab">今日一读</text>
-            <text class="hdate">{{dateText}}</text>
+        <div class="hero" onclick="openToday" style="{{st.hero}}height: {{heroH}}px;">
+          <div class="hrow" style="{{st.hrow}}">
+            <text class="hlab" style="{{st.hlab}}">今日一读</text>
+            <text class="hdate" style="{{st.hdate}}">{{dateText}}</text>
           </div>
-          <text class="htitle">{{heroTitle}}</text>
-          <text class="hmeta">{{heroMeta}}</text>
-          <text class="hex" for="{{ex in heroEx}}">{{ex}}</text>
-          <div class="hrow2">
-            <text class="hmore">轻触展卷</text>
-            <text class="harrow">›</text>
+          <text class="htitle" style="{{st.htitle}}" for="{{tl in heroTLines}}">{{tl}}</text>
+          <text class="hmeta" style="{{st.hmeta}}">{{heroMeta}}</text>
+          <text class="hex" style="{{st.hex}}" for="{{ex in heroEx}}">{{ex}}</text>
+          <div class="hrow2" style="{{st.hrow2}}">
+            <text class="hmore" style="{{st.hmore}}">轻触展卷</text>
+            <text class="harrow" style="{{st.harrow}}">›</text>
           </div>
         </div>
 
-        <div class="filterbtn" onclick="toggleSheet">
-          <text class="ftxt">分类 · {{filterName}}</text>
-          <text class="farrow">更改 ›</text>
+        <div class="filterbtn" style="{{st.filterbtn}}" onclick="toggleSheet">
+          <text class="ftxt" style="{{st.ftxt}}">分类 · {{filterName}}</text>
+          <text class="farrow" style="{{st.farrow}}">更改 ›</text>
         </div>
-        <text class="notice" if="{{notice}}">{{notice}}</text>
+        <text class="notice" style="{{st.notice}}" if="{{notice}}">{{notice}}</text>
 
-        <div class="sechead">
-          <text class="secname">{{secName}}</text>
-          <text class="seccount">{{secCount}}</text>
+        <div class="sechead" style="{{st.sechead}}">
+          <text class="secname" style="{{st.secname}}">{{secName}}</text>
+          <text class="seccount" style="{{st.seccount}}">{{secCount}}</text>
         </div>
 
-        <div class="poem" for="{{it in list}}" onclick="openPoem(it.id)">
+        <div class="poem" style="{{st.poem}}" for="{{it in list}}" onclick="openPoem(it.id)">
           <div class="seal">
-            <text class="sealtx">{{it.seal}}</text>
+            <text class="sealtx" style="{{st.sealtx}}">{{it.seal}}</text>
           </div>
-          <div class="pinfo">
-            <text class="pt">{{it.disp}}</text>
-            <text class="pm">{{it.meta}}</text>
+          <div class="pinfo" style="{{st.pinfo}}">
+            <text class="pt" style="{{st.pt}}">{{it.disp}}</text>
+            <text class="pm" style="{{st.pm}}">{{it.meta}}</text>
           </div>
-          <text class="pmark" if="{{it.learned}}">已背</text>
-          <text class="parrow" if="{{!it.learned}}">›</text>
+          <text class="pmark" style="{{st.pmark}}" if="{{it.learned}}">已背</text>
+          <text class="parrow" style="{{st.parrow}}" if="{{!it.learned}}">›</text>
         </div>
 
-        <div class="pager" if="{{showPager}}">
-          <text class="pgbtn {{hasPrevPage ? '' : 'pg-off'}}" onclick="prevPage">‹ 上页</text>
-          <text class="pgind">{{pageText}}</text>
-          <text class="pgbtn {{hasNextPage ? '' : 'pg-off'}}" onclick="nextPage">下页 ›</text>
+        <div class="pager" style="{{st.pager}}" if="{{showPager}}">
+          <text class="pgbtn {{hasPrevPage ? '' : 'pg-off'}}" style="{{st.pgbtn}}" onclick="prevPage">‹ 上页</text>
+          <text class="pgind" style="{{st.pgind}}">{{pageText}}</text>
+          <text class="pgbtn {{hasNextPage ? '' : 'pg-off'}}" style="{{st.pgbtn}}" onclick="nextPage">下页 ›</text>
         </div>
-        <text class="empty" if="{{empty}}">{{emptyText}}</text>
+        <text class="empty" style="{{st.empty}}" if="{{empty}}">{{emptyText}}</text>
       </div>
     </scroll>
 
-    <div class="mask" if="{{sheetOpen}}">
-      <div class="sheet">
-        <div class="sheethead">
-          <text class="sheettitle">选择分类</text>
-          <text class="sheetclose" onclick="closeSheet">完成</text>
+    <div class="mask" if="{{sheetOpen}}" style="{{st.mask}}">
+      <div class="sheet" style="{{st.sheet}}">
+        <div class="sheethead" style="{{st.sheethead}}">
+          <text class="sheettitle" style="{{st.sheettitle}}">选择分类</text>
+          <text class="sheetclose" style="{{st.sheetclose}}" onclick="closeSheet">完成</text>
         </div>
-        <div class="srow" for="{{r in sheetRows}}">
-          <text class="sbtn {{r.a.on}}" onclick="setFilter(r.a.id)">{{r.a.n}}</text>
-          <text class="sbtn {{r.b.on}}" if="{{r.b}}" onclick="setFilter(r.b.id)">{{r.b.n}}</text>
+        <div class="srow" style="{{st.srow}}" for="{{r in sheetRows}}">
+          <text class="sbtn {{r.a.on}}" style="{{st.sbtn}}" onclick="setFilter(r.a.id)">{{r.a.n}}</text>
+          <text class="sbtn {{r.b.on}}" style="{{st.sbtn}}" if="{{r.b}}" onclick="setFilter(r.b.id)">{{r.b.n}}</text>
         </div>
       </div>
     </div>
@@ -80,9 +80,8 @@
 import router from '@system.router'
 import META_BASE from '../common/meta.js'
 import META_WEN from '../common/meta-wen.js'
-import store from '../common/store.js'
-import { initSync } from '../common/sync.js'
 import { CHUNK_PAGES, CHUNK_BY_ID } from '../common/route.js'
+import { wrapText } from '../common/format.js'
 
 const META = META_BASE.concat(META_WEN || [])
 const FILTERS = [
@@ -114,6 +113,10 @@ export default {
     progW: 0,
     dateText: '',
     heroTitle: '',
+    heroTLines: [],
+    heroH: 184,
+    lay: {},
+    narrow: false,
     heroMeta: '',
     heroEx: [],
     heroId: '',
@@ -138,17 +141,28 @@ export default {
     subText: '高中古诗文',
     notice: '',
     bg: '#0b1110',
-    connOn: false
+    connOn: false,
+    st: {}
   },
 
   onInit() {
     this.filter = 'all'
     this._noticeTimer = null
-    store.init(() => { setTimeout(() => { this.refresh() }, 30) })
-    initSync({
+    const layout = this.$app.$def.layout
+    this.lay = layout.getLayout()
+    this.narrow = this.lay.narrow
+    this.st = this.lay.homeSt
+    layout.initLayout((L) => {
+      this.lay = L
+      this.narrow = L.narrow
+      this.st = L.homeSt
+      this.$app.$def.store.init(() => { setTimeout(() => { this.refresh() }, 30) })
+      if (this.$app.$def.store.ready) this.refresh()
+    })
+    this.$app.$def.initSync({
       onState: (st) => {
         this.connOn = !!(st && st.connected)
-        this.refresh()
+        if (this.$app.$def.store.ready) this.refresh()
       },
       onCustom: (res) => {
         if (res && res.action === 'import') {
@@ -159,13 +173,13 @@ export default {
           this.showNotice('已移除《' + res.title + '》')
         }
         this.buildChips()
-        this.refresh()
+        if (this.$app.$def.store.ready) this.refresh()
       }
     })
   },
 
   onShow() {
-    if (store.ready) this.refresh()
+    if (this.$app.$def.store.ready) this.refresh()
     // 从详情返回时主动滚动 1px 再复位，强制快应用重绘首页（避免返回后首帧黑屏）
     const kick = () => {
       try {
@@ -198,20 +212,38 @@ export default {
     const y = now.getFullYear()
     const dayOfYear = Math.floor((new Date(y, now.getMonth(), now.getDate()) - new Date(y, 0, 0)) / 86400000)
     const today = META[((dayOfYear % TOTAL) + TOTAL) % TOTAL]
+    const L = this.lay || this.$app.$def.layout.getLayout()
     this.heroId = today.id
     this.heroTitle = today.t
-    this.heroMeta = (today.wen ? '文言文 · ' : '') + today.a + ' · ' + today.dy + ' · ' + today.g
-    this.heroEx = today.ex
-    this.dateText = (now.getMonth() + 1) + '月' + now.getDate() + '日 · 周' + WEEK.charAt(now.getDay())
+    this.heroTLines = wrapText(today.t, L.heroChars)
+    if (!this.heroTLines.length) this.heroTLines = [today.t]
+    const hm = (today.wen ? '文言文 · ' : '') + today.a + ' · ' + today.dy + ' · ' + today.g
+    this.heroMeta = hm.length > L.heroMetaChars ? hm.slice(0, L.heroMetaChars - 1) + '…' : hm
+    const exLines = []
+    const exSrc = today.ex || []
+    for (let i = 0; i < exSrc.length; i++) {
+      const ls = wrapText(exSrc[i], L.exChars)
+      for (let j = 0; j < ls.length; j++) exLines.push(ls[j])
+    }
+    this.heroEx = exLines
+    const extraH = Math.max(0, this.heroTLines.length - 1) * L.heroTitleLineH + Math.max(0, exLines.length - 2) * L.heroExLineH
+    this.heroH = L.heroBaseH + extraH
+    this.dateText = L.dateShort
+      ? ((now.getMonth() + 1) + '/' + now.getDate() + ' 周' + WEEK.charAt(now.getDay()))
+      : ((now.getMonth() + 1) + '月' + now.getDate() + '日 · 周' + WEEK.charAt(now.getDay()))
 
-    this.allMeta = META.concat(store.customMeta())
-    const cN = store.custom.length
+    this.allMeta = META.concat(this.$app.$def.store.customMeta())
+    const cN = this.$app.$def.store.custom.length
     const totalAll = TOTAL + cN
     if (this.filter === 'custom' && cN === 0) this.filter = 'all'
-    const cnt = store.countLearned()
+    const cnt = this.$app.$def.store.countLearned()
     this.learnedText = '已背 ' + cnt + '/' + totalAll
-    this.progW = totalAll ? Math.round(380 * cnt / totalAll) : 0
-    this.subText = '高中古诗文 · ' + (cN ? TOTAL + '+' + cN + ' 篇' : TOTAL + ' 篇') + (this.connOn ? ' · 已联机' : '')
+    this.progW = totalAll ? Math.round(L.progMax * cnt / totalAll) : 0
+    if (L.subShort) {
+      this.subText = (cN ? TOTAL + '+' + cN : TOTAL + '') + ' 篇' + (this.connOn ? ' · 联机' : '')
+    } else {
+      this.subText = '高中古诗文 · ' + (cN ? TOTAL + '+' + cN + ' 篇' : TOTAL + ' 篇') + (this.connOn ? ' · 已联机' : '')
+    }
 
     this.buildChips()
     this.applyFilter()
@@ -221,7 +253,7 @@ export default {
     const all = []
     for (let i = 0; i < FILTERS.length; i++) {
       let n = FILTERS[i].n
-      if (FILTERS[i].id === 'custom' && store.custom.length) n = '我的 ' + store.custom.length
+      if (FILTERS[i].id === 'custom' && this.$app.$def.store.custom.length) n = '我的 ' + this.$app.$def.store.custom.length
       all.push({ id: FILTERS[i].id, n: n, on: FILTERS[i].id === this.filter ? 'sbtn-on' : '' })
     }
     this.allChips = all
@@ -243,19 +275,24 @@ export default {
       let ok = false
       if (f === 'all') ok = true
       else if (f === 'custom') ok = !!p.custom
-      else if (f === 'learned') ok = store.isLearned(p.id)
+      else if (f === 'learned') ok = this.$app.$def.store.isLearned(p.id)
       else if (f === 'wen') ok = isWen
       else if (f === 'shi') ok = !p.custom && !isWen
       else ok = !p.custom && p.bk === f
       if (ok) {
-        const disp = p.t.length > 10 ? p.t.slice(0, 9) + '…' : p.t
+        const L = this.lay || this.$app.$def.layout.getLayout()
+        const dn = L.dispChars
+        const disp = p.t.length > dn ? p.t.slice(0, dn - 1) + '…' : p.t
+        const mstr = (isWen ? '文言文 · ' : '') + p.a + ' · ' + (p.custom ? '手机添加' : p.dy)
+        const mn = L.metaChars
+        const meta = mstr.length > mn ? mstr.slice(0, mn - 1) + '…' : mstr
         allList.push({
           id: p.id,
           t: p.t,
           disp: disp,
           seal: p.seal,
-          meta: (isWen ? '文言文 · ' : '') + p.a + ' · ' + (p.custom ? '手机添加' : p.dy),
-          learned: store.isLearned(p.id)
+          meta: meta,
+          learned: this.$app.$def.store.isLearned(p.id)
         })
       }
     }
@@ -271,7 +308,8 @@ export default {
 
   renderPage() {
     const allList = this._fullList || []
-    const PS = 12
+    const L = this.lay || this.$app.$def.layout.getLayout()
+    const PS = L.homePS
     const totalPages = Math.max(1, Math.ceil(allList.length / PS))
     let pg = this.page
     if (pg < 0) pg = 0
@@ -283,7 +321,9 @@ export default {
     this.hasPrevPage = pg > 0
     this.hasNextPage = pg < totalPages - 1
     this.showPager = totalPages > 1
-    this.innerH = 330 + this.list.length * 114 + (this.showPager ? 76 : 0) + (this.empty ? 100 : 0) + (this.notice ? 48 : 0)
+    const hero = this.heroH || L.heroBaseH
+    const pager = this.showPager ? (L.pagerH + L.pagerGap) : 0
+    this.innerH = Math.round(L.homeBase + hero + this.list.length * (L.poemH + L.poemGap) + pager + (this.empty ? L.emptyH : 0) + (this.notice ? L.noticeH : 0))
   },
 
   prevPage() {
@@ -394,4 +434,7 @@ export default {
 .pgbtn { width: 150px; height: 52px; line-height: 52px; text-align: center; font-size: 20px; color: #e6cf9f; background-color: #182a24; border-radius: 26px; }
 .pgind { width: 80px; height: 52px; line-height: 52px; text-align: center; font-size: 19px; color: #8ea49a; }
 .pg-off { color: #56685f; }
+
+
+/* ===== 中屏手环：小米手环 8 Pro / 9 Pro（336×480）、Redmi Watch 4 等 ===== */
 </style>

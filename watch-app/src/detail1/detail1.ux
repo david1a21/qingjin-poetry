@@ -1,56 +1,65 @@
 <template>
-  <div class="page">
+  <div class="page" style="{{st.page}}">
     <div class="glow"></div>
-    <div class="hdr">
-      <text class="hback" onclick="goBack">‹</text>
-      <text class="htitle">{{shortTitle}}</text>
-      <text class="hmark {{markCls}}" onclick="toggleMark">{{markText}}</text>
+    <div class="hdr" style="{{st.hdr}}">
+      <text class="hback" style="{{st.hback}}" onclick="goBack">‹</text>
+      <text class="htitle" style="{{st.htitle}}">{{shortTitle}}</text>
+      <text class="hmark {{markCls}}" style="{{st.hmark}}" onclick="toggleMark">{{markText}}</text>
     </div>
 
-    <div class="tabs">
-      <div class="tabrow">
-        <text class="tab {{cOrig}}" onclick="setTab('orig')">原文</text>
-        <text class="tab {{cTrans}}" onclick="setTab('trans')">译文</text>
-        <text class="tab {{cNote}}" onclick="setTab('note')">注释</text>
-        <text class="tab {{cAppr}}" onclick="setTab('appr')">赏析</text>
-        <text class="tab {{cSent}}" onclick="setTab('sent')">句析</text>
+    <div class="tabs" style="{{st.tabs}}">
+      <div class="tabrow" style="{{st.tabrow}}" if="{{!narrow}}">
+        <text class="tab {{cOrig}}" style="{{st.tab}}" onclick="setTab('orig')">原文</text>
+        <text class="tab {{cTrans}}" style="{{st.tab}}" onclick="setTab('trans')">译文</text>
+        <text class="tab {{cNote}}" style="{{st.tab}}" onclick="setTab('note')">注释</text>
+        <text class="tab {{cAppr}}" style="{{st.tab}}" onclick="setTab('appr')">赏析</text>
+        <text class="tab {{cSent}}" style="{{st.tab}}" onclick="setTab('sent')">句析</text>
+      </div>
+      <div class="tabrow" style="{{st.tabrow}}" if="{{narrow}}">
+        <text class="tab {{cOrig}}" style="{{st.tab3}}" onclick="setTab('orig')">原文</text>
+        <text class="tab {{cTrans}}" style="{{st.tab3}}" onclick="setTab('trans')">译文</text>
+        <text class="tab {{cNote}}" style="{{st.tab3}}" onclick="setTab('note')">注释</text>
+      </div>
+      <div class="tabrow tabrow2" style="{{st.tabrow2}}" if="{{narrow}}">
+        <text class="tab {{cAppr}}" style="{{st.tab2}}" onclick="setTab('appr')">赏析</text>
+        <text class="tab {{cSent}}" style="{{st.tab2}}" onclick="setTab('sent')">句析</text>
       </div>
     </div>
-    <scroll id="dscroll" class="scroll" scroll-y="true">
+    <scroll id="dscroll" class="scroll" style="height: {{lay.dScrollH}}px;" scroll-y="true">
       <div class="inner" style="height: {{contentH}}px">
 
         <div class="head" if="{{isOrig && isFirstPage}}" style="height: {{headH}}px">
-          <text class="ptitle" for="{{tl in titleLines}}">{{tl}}</text>
-          <text class="pmeta">{{p.a}} · {{p.dy}} · {{p.g}}</text>
-          <div class="tagrow">
-            <text class="tag">{{p.bk}}</text>
-            <text class="tag tagkb" if="{{p.kb}}">课标必背</text>
-            <text class="tag tagcus" if="{{p.custom}}">手机添加</text>
-            <text class="tag" if="{{!p.kb && !p.custom}}">教材篇目</text>
+          <text class="ptitle" style="{{st.ptitle}}" for="{{tl in titleLines}}">{{tl}}</text>
+          <text class="pmeta" style="{{st.pmeta}}">{{pmeta}}</text>
+          <div class="tagrow" style="{{st.tagrow}}">
+            <text class="tag" style="{{st.tag}}">{{p.bk}}</text>
+            <text class="tag tagkb" style="{{st.tag}}" if="{{p.kb && !narrow}}">课标必背</text>
+            <text class="tag tagcus" style="{{st.tag}}" if="{{p.custom}}">手机添加</text>
+            <text class="tag" style="{{st.tag}}" if="{{!p.kb && !p.custom && !narrow}}">教材篇目</text>
           </div>
         </div>
-        <div class="pager" if="{{showPager}}">
-          <text class="pgbtn {{hasPrevPage ? '' : 'pg-off'}}" onclick="prevPage">‹ 上页</text>
-          <text class="pgind">{{pageText}}</text>
-          <text class="pgbtn {{hasNextPage ? '' : 'pg-off'}}" onclick="nextPage">下页 ›</text>
+        <div class="pager" style="{{st.pager}}" if="{{showPager}}">
+          <text class="pgbtn {{hasPrevPage ? '' : 'pg-off'}}" style="{{st.pgbtn}}" onclick="prevPage">‹ 上页</text>
+          <text class="pgind" style="{{st.pgind}}">{{pageText}}</text>
+          <text class="pgbtn {{hasNextPage ? '' : 'pg-off'}}" style="{{st.pgbtn}}" onclick="nextPage">下页 ›</text>
         </div>
-        <text class="crumb" if="{{!isOrig && isFirstPage}}">{{crumb}}</text>
+        <text class="crumb" style="{{st.crumb}}" if="{{!isOrig && isFirstPage}}">{{crumb}}</text>
 
-        <div class="block" for="{{sec in renderSecs}}" style="height: {{sec.ht}}px">
-          <text class="sh {{shCls}}" if="{{sec.h}}">{{sec.h}}</text>
-          <div class="jqbox" if="{{sec.isSent}}">
-            <text class="jq" for="{{q in sec.qs}}">{{q}}</text>
+        <div class="block" for="{{sec in renderSecs}}" style="{{st.block}}height: {{sec.ht}}px;">
+          <text class="sh {{shCls}}" style="{{st.sh}}" if="{{sec.h}}">{{sec.h}}</text>
+          <div class="jqbox" style="{{st.jqbox}}" if="{{sec.isSent}}">
+            <text class="jq" style="{{st.jq}}" for="{{q in sec.qs}}">{{q}}</text>
           </div>
-          <text class="{{slCls}}" for="{{ln in sec.ls}}">{{ln}}</text>
+          <text class="{{slCls}}" style="{{lineSt}}" for="{{ln in sec.ls}}">{{ln}}</text>
         </div>
 
         <div class="tail" if="{{isLastPage}}">
-          <div class="actrow">
-            <text class="actbtn {{actCls}}" onclick="toggleMark">{{actText}}</text>
+          <div class="actrow" style="{{st.actrow}}">
+            <text class="actbtn {{actCls}}" style="{{st.actbtn}}" onclick="toggleMark">{{actText}}</text>
           </div>
-          <div class="navrow">
-            <text class="navbtn {{hasPrev ? '' : 'nav-off'}}" onclick="goPrev">‹ 上一篇</text>
-            <text class="navbtn {{hasNext ? '' : 'nav-off'}}" onclick="goNext">下一篇 ›</text>
+          <div class="navrow" style="{{st.navrow}}">
+            <text class="navbtn {{hasPrev ? '' : 'nav-off'}}" style="{{st.navbtn}}" onclick="goPrev">‹ 上一篇</text>
+            <text class="navbtn {{hasNext ? '' : 'nav-off'}}" style="{{st.navbtn}}" onclick="goNext">下一篇 ›</text>
           </div>
         </div>
 
@@ -65,9 +74,7 @@ import router from '@system.router'
 import { decode } from '../common/decode.js'
 import T from '../common/packed1.js'
 import { CHUNK_PAGES, CHUNK_BOUNDS } from '../common/route.js'
-import store from '../common/store.js'
 import { wrapText } from '../common/format.js'
-import { splitSentences } from '../common/poem.js'
 
 const CHUNK = 0
 const TABS = [
@@ -77,8 +84,6 @@ const TABS = [
   { id: 'appr', n: '赏析' },
   { id: 'sent', n: '句析' }
 ]
-const ORI_MAX = 13
-const TXT_MAX = 15
 const SENT_END = '。！？；'
 const CLAUSE_END = '，：'
 
@@ -97,17 +102,17 @@ function splitBy(s, marks) {
   return out
 }
 
-function pushOrig(out, text) {
+function pushOrig(out, text, max) {
   const s = String(text || '').replace(/([。！？；])[”’」』"']/g, '$1').trim()
   if (!s) return
-  if (s.length <= ORI_MAX) {
+  if (s.length <= max) {
     out.push(s)
     return
   }
   const sents = splitBy(s, SENT_END)
   for (let i = 0; i < sents.length; i++) {
     const sent = sents[i]
-    if (sent.length <= ORI_MAX) {
+    if (sent.length <= max) {
       out.push(sent)
       continue
     }
@@ -115,14 +120,14 @@ function pushOrig(out, text) {
     let buf = ''
     for (let j = 0; j < parts.length; j++) {
       const part = parts[j]
-      if (buf.length + part.length <= ORI_MAX) {
+      if (buf.length + part.length <= max) {
         buf += part
       } else {
         if (buf.length) out.push(buf)
-        if (part.length <= ORI_MAX) {
+        if (part.length <= max) {
           buf = part
         } else {
-          const ws = wrapText(part, ORI_MAX)
+          const ws = wrapText(part, max)
           for (let k = 0; k < ws.length - 1; k++) out.push(ws[k])
           buf = ws[ws.length - 1] || ''
         }
@@ -132,11 +137,11 @@ function pushOrig(out, text) {
   }
 }
 
-function buildOrigLines(p) {
+function buildOrigLines(p, max) {
   const out = []
   for (let i = 0; i < p.o.length; i++) {
     const segs = p.o[i].split('|')
-    for (let j = 0; j < segs.length; j++) pushOrig(out, segs[j])
+    for (let j = 0; j < segs.length; j++) pushOrig(out, segs[j], max)
     if (i < p.o.length - 1) out.push(' ')
   }
   return out
@@ -151,7 +156,11 @@ export default {
     idx: 0,
     total: 0,
     shortTitle: '',
+    pmeta: '',
     crumb: '',
+    lay: {},
+    st: {},
+    narrow: false,
     titleLines: [],
     origLines: [],
     tab: 'orig',
@@ -173,6 +182,7 @@ export default {
     showPager: false,
     shCls: 'shx',
     slCls: 'ol',
+    lineSt: '',
     contentH: 900,
     headH: 100,
     learned: false,
@@ -185,32 +195,43 @@ export default {
   },
 
   onInit() {
-    const list = this.poemList()
-    this.loadPoem(this.indexOfId(this.id || 'fuyi', list))
-    store.init(() => {
-      const l2 = this.poemList()
-      const want = this.p && this.p.id ? this.p.id : (this.id || 'fuyi')
-      const i2 = this.indexOfId(want, l2)
-      if (i2 !== this.idx || l2.length !== this.total) this.loadPoem(i2)
-      this.learned = store.isLearned(this.p.id)
-      this.updateMark()
+    const layout = this.$app.$def.layout
+    this.lay = layout.getLayout()
+    this.narrow = this.lay.narrow
+    this.st = this.lay.detailSt
+    layout.initLayout((L) => {
+      this.lay = L
+      this.narrow = L.narrow
+      this.st = L.detailSt
+      const list = this.poemList()
+      this.loadPoem(this.indexOfId(this.id || 'fuyi', list))
+      this.$app.$def.store.init(() => {
+        const l2 = this.poemList()
+        const want = this.p && this.p.id ? this.p.id : (this.id || 'fuyi')
+        const i2 = this.indexOfId(want, l2)
+        if (i2 !== this.idx || l2.length !== this.total) this.loadPoem(i2)
+        if (this.p && this.p.id) {
+          this.learned = this.$app.$def.store.isLearned(this.p.id)
+          this.updateMark()
+        }
+      })
     })
   },
 
   onShow() {
-    if (store.ready && this.p && this.p.id) {
+    if (this.$app.$def.store.ready && this.p && this.p.id) {
       const list = this.poemList()
       const want = this.p.id
       const i2 = this.indexOfId(want, list)
       if (list.length !== this.total || i2 !== this.idx) this.loadPoem(i2)
-      this.learned = store.isLearned(this.p.id)
+      this.learned = this.$app.$def.store.isLearned(this.p.id)
       this.updateMark()
     }
   },
 
   poemList() {
     const base = decode(T)
-    return CHUNK === 0 ? base.concat(store.custom) : base
+    return CHUNK === 0 ? base.concat(this.$app.$def.store.custom) : base
   },
 
   indexOfId(id, list) {
@@ -240,12 +261,18 @@ export default {
     this.idx = idx
     this.total = list.length
     const p = list[idx] || decode(T)[0]
+    const L = this.lay || this.$app.$def.layout.getLayout()
     this.p = p
-    this.shortTitle = p.st || p.t
-    this.crumb = (p.st || p.t) + ' · ' + p.a
-    this.origLines = buildOrigLines(p)
-    this.titleLines = wrapText(p.t, 10)
-    this.learned = store.isLearned(p.id)
+    const st = p.st || p.t
+    this.shortTitle = st.length > L.hdrTitleChars ? st.slice(0, L.hdrTitleChars - 1) + '…' : st
+    const cr = (p.st || p.t) + ' · ' + p.a
+    this.crumb = cr.length > L.crumbChars ? cr.slice(0, L.crumbChars - 1) + '…' : cr
+    const pm = p.a + ' · ' + p.dy + ' · ' + p.g
+    this.pmeta = pm.length > L.pmetaChars ? pm.slice(0, L.pmetaChars - 1) + '…' : pm
+    this.origLines = buildOrigLines(p, L.origMax)
+    this.titleLines = wrapText(p.t, L.titleChars)
+    if (!this.titleLines.length) this.titleLines = [p.t]
+    this.learned = this.$app.$def.store.isLearned(p.id)
     this.hasPrev = idx > 0 || CHUNK > 0
     this.hasNext = idx < list.length - 1 || CHUNK < CHUNK_PAGES.length - 1
     this.updateMark()
@@ -270,9 +297,12 @@ export default {
     this.cSent = tab === 'sent' ? 'tab-on' : ''
 
     const p = this.p
+    const L = this.lay || this.$app.$def.layout.getLayout()
+    const TXT_MAX = L.txtMax
+    const ORI_MAX = L.origMax
     const isProse = String(p.g || '').indexOf('文言文') >= 0
     let secs = []
-    let lineH = 36
+    let lineH = L.bodyLineH
     let shCls = 'shx'
     let slCls = 'tl'
     let bodyH = 0
@@ -280,46 +310,46 @@ export default {
     if (tab === 'orig') {
       shCls = 'shh'
       slCls = isProse ? 'ol olp' : 'ol'
-      lineH = 44
-      secs = [{ h: '', ls: this.origLines, ht: 32 + this.origLines.length * lineH }]
+      lineH = L.origLineH
+      secs = [{ h: '', ls: this.origLines, ht: L.blockPadV + this.origLines.length * lineH }]
     } else if (tab === 'trans') {
       shCls = 'shh'
       slCls = 'tl'
-      lineH = 36
+      lineH = L.bodyLineH
       for (let i = 0; i < p.r.length; i++) {
         const ls = wrapText(p.r[i], TXT_MAX)
-        secs.push({ h: '', ls: ls, ht: 32 + ls.length * lineH })
+        secs.push({ h: '', ls: ls, ht: L.blockPadV + ls.length * lineH })
       }
     } else if (tab === 'note') {
       shCls = 'shx'
       slCls = 'nl'
-      lineH = 36
+      lineH = L.bodyLineH
       for (let i = 0; i < p.n.length; i++) {
         const ls = wrapText(p.n[i][1], TXT_MAX)
-        secs.push({ h: p.n[i][0], ls: ls, ht: 32 + 40 + ls.length * lineH })
+        secs.push({ h: p.n[i][0], ls: ls, ht: L.blockPadV + L.shH + ls.length * lineH })
       }
     } else if (tab === 'appr') {
       shCls = 'shx'
       slCls = 'sl'
-      lineH = 36
+      lineH = L.bodyLineH
       for (let i = 0; i < p.s.length; i++) {
         const ls = wrapText(p.s[i][1], TXT_MAX)
-        secs.push({ h: p.s[i][0], ls: ls, ht: 32 + 40 + ls.length * lineH })
+        secs.push({ h: p.s[i][0], ls: ls, ht: L.blockPadV + L.shH + ls.length * lineH })
       }
     } else {
       shCls = 'shx'
       slCls = 'tl'
-      lineH = 36
-      const sents = splitSentences(p.o)
+      lineH = L.bodyLineH
+      const sents = this.$app.$def.splitSentences(p.o)
       const js = p.j || []
       if (!sents.length || !js.length) {
         const ls = wrapText('本篇暂无逐句分析。可在手机 App 里补充逐句分析后重新发送到手表。', TXT_MAX)
-        secs.push({ h: '', ls: ls, ht: 32 + ls.length * lineH })
+        secs.push({ h: '', ls: ls, ht: L.blockPadV + ls.length * lineH })
       } else {
         for (let i = 0; i < sents.length; i++) {
           const qs = wrapText(sents[i], TXT_MAX)
           const ls = wrapText('析：' + (js[i] || '本句暂无分析。'), TXT_MAX)
-          secs.push({ h: '第 ' + (i + 1) + ' 句', qs: qs, ls: ls, isSent: true, ht: 32 + 40 + qs.length * 36 + 12 + ls.length * lineH })
+          secs.push({ h: '第 ' + (i + 1) + ' 句', qs: qs, ls: ls, isSent: true, ht: L.blockPadV + L.shH + qs.length * L.bodyLineH + L.jqGap + ls.length * lineH })
         }
       }
     }
@@ -329,12 +359,13 @@ export default {
       secs[i].isSent = !!secs[i].isSent
     }
 
-    if (tab === 'orig') this.headH = this.titleLines.length * 46 + 30 + 8 + 38
+    if (tab === 'orig') this.headH = this.titleLines.length * L.headTitleH + L.headMetaH + L.headTagTop + L.headTagH
     else this.headH = 0
     this._pages = this.buildPages(secs, tab, lineH)
     this.pageIdx = 0
     this.shCls = shCls
     this.slCls = slCls
+    this.lineSt = tab === 'orig' ? (this.st.ol || '') : (this.st.body || '')
     this.showPage()
 
     setTimeout(() => {
@@ -343,7 +374,8 @@ export default {
   },
 
   buildPages(secs, tab, lineH) {
-    const BUDGET = 330
+    const L = this.lay || this.$app.$def.layout.getLayout()
+    const BUDGET = L.budget
     const pages = []
     let cur = []
     let curH = 0
@@ -360,7 +392,7 @@ export default {
       let first = true
       while (pos < ls.length || first) {
         const hasQ = first && qs.length > 0
-        const base = 32 + (first && sec.h ? 40 : 0) + (hasQ ? qs.length * 36 + 12 : 0)
+        const base = L.blockPadV + (first && sec.h ? L.shH : 0) + (hasQ ? qs.length * L.bodyLineH + L.jqGap : 0)
         const maxLines = Math.max(2, Math.floor((BUDGET - base) / lineH))
         const chunk = ls.slice(pos, pos + maxLines)
         const blk = { h: first ? sec.h : '', ls: chunk, qs: hasQ ? qs : [], isSent: !!sec.isSent, ht: base + chunk.length * lineH }
@@ -390,12 +422,13 @@ export default {
     this.isFirstPage = pi === 0
     this.isLastPage = pi === pages.length - 1
     this.showPager = pages.length > 1
+    const L = this.lay || this.$app.$def.layout.getLayout()
     let bodyH = 0
-    for (let i = 0; i < cur.length; i++) bodyH += 10 + cur[i].ht
-    const topH = this.tab === 'orig' ? (this.isFirstPage ? this.headH + 8 : 0) : (this.isFirstPage ? 50 : 0)
-    const pagerH = this.showPager ? 64 : 0
-    const tailH = this.isLastPage ? 170 : 24
-    this.contentH = 8 + topH + pagerH + bodyH + tailH
+    for (let i = 0; i < cur.length; i++) bodyH += L.blockGap + cur[i].ht
+    const topH = this.tab === 'orig' ? (this.isFirstPage ? this.headH + L.headGap : 0) : (this.isFirstPage ? L.crumbBlockH : 0)
+    const pagerH = this.showPager ? L.pagerBlockH : 0
+    const tailH = this.isLastPage ? L.tailH : L.tailGap
+    this.contentH = L.topPad + topH + pagerH + bodyH + tailH
   },
 
   prevPage() {
@@ -421,7 +454,7 @@ export default {
   },
 
   toggleMark() {
-    this.learned = store.toggleLearned(this.p.id)
+    this.learned = this.$app.$def.store.toggleLearned(this.p.id)
     this.updateMark()
   },
 
@@ -494,4 +527,7 @@ export default {
 .pgind { width: 80px; height: 52px; line-height: 52px; text-align: center; font-size: 19px; color: #8ea49a; }
 .pg-off { color: #56685f; }
 .tail { width: 400px; flex-direction: column; align-items: center; }
+
+
+/* ===== 中屏手环：小米手环 8 Pro / 9 Pro（336×480）、Redmi Watch 4 等 ===== */
 </style>

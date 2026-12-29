@@ -1,5 +1,13 @@
 <script>
+import layout from './common/layout.js'
+import store from './common/store.js'
+import { initSync } from './common/sync.js'
+import { splitSentences } from './common/poem.js'
 export default {
+  layout: layout,
+  store: store,
+  initSync: initSync,
+  splitSentences: splitSentences,
   onCreate() {}
 }
 </script>
